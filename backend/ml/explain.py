@@ -1,73 +1,87 @@
-"""Explainable AI: Grad-CAM heat-maps on the image and SHAP values on the clinical features."""
+"""Grad-CAM and sampled Kernel SHAP using a shared image embedding."""
+import cv2
 import numpy as np
-import shap
 import torch
-import torch.nn as nn
 from PIL import Image
-from pytorch_grad_cam import GradCAM
-from pytorch_grad_cam.utils.image import show_cam_on_image
-from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 
 
-class _ImageOnly(nn.Module):
-    """Fixes the clinical vector so Grad-CAM sees a plain image -> disease-logits model."""
-
-    def __init__(self, model, clinical: torch.Tensor):
-        super().__init__()
-        self.model, self.clinical = model, clinical
-
-    def forward(self, x):
-        return self.model(x, self.clinical.expand(x.shape[0], -1))[0]
-
-
-def _target_layer_and_transform(model):
+def forward_with_activation(model, image, clinical):
+    # Only the last block needs a gradient graph for Grad-CAM.
     bb = model.backbone
-    if hasattr(bb, "blocks") and hasattr(bb, "patch_embed"):  # ViT family
-        grid = bb.patch_embed.grid_size[0]
+    vit = hasattr(bb, "blocks")
+    target = bb.blocks[-1].norm1 if vit else bb.layers[-1].blocks[-1].norm1
+    captured = []
 
-        def reshape(t):
-            n = grid * grid
-            t = t[:, -n:, :].reshape(t.size(0), grid, grid, t.size(2)) if t.ndim == 3 else t
-            return t.permute(0, 3, 1, 2)
+    def capture(module, args, output):
+        activation = output.detach().requires_grad_(True)
+        captured.append(activation)
+        return activation
 
-        return bb.blocks[-1].norm1, reshape
-    # Swin family: feature maps are already (B, H, W, C)
-    return bb.layers[-1].blocks[-1].norm1, lambda t: t.permute(0, 3, 1, 2)
-
-
-def grad_cam(model, x: torch.Tensor, rgb: np.ndarray, clinical: torch.Tensor, class_idx: int, out_path):
-    """Saves heat-map overlay PNG. rgb is float32 [H,W,3] in 0..1 (same size as x)."""
-    layer, reshape = _target_layer_and_transform(model)
-    wrapper = _ImageOnly(model, clinical).eval()
-    with torch.enable_grad():
-        with GradCAM(model=wrapper, target_layers=[layer], reshape_transform=reshape) as cam:
-            heat = cam(input_tensor=x.clone(), targets=[ClassifierOutputTarget(class_idx)])[0]
-    overlay = show_cam_on_image(rgb, heat, use_rgb=True, image_weight=0.55)
-    Image.fromarray(overlay).resize((448, 448), Image.BICUBIC).save(out_path)
-    return heat
+    hook = target.register_forward_hook(capture)
+    try:
+        emb = model.encode_image(image)
+        logits, severity = model.head_from_embeddings(emb, clinical)
+        return logits, severity.detach(), emb.detach(), captured[0]
+    finally:
+        hook.remove()
 
 
-def shap_clinical(model, x, clin_vec: np.ndarray, class_idx: int, background: np.ndarray,
-                  names: list[str], labels: dict, display_values: dict, top_k: int = 10, nsamples: int = 150):
-    """Kernel-SHAP on the clinical branch with the image embedding frozen.
+def grad_cam(logits, activation, rgb, class_idx, out_path):
+    gradient, = torch.autograd.grad(logits[0, class_idx], activation)
+    features = activation.detach()
+    if features.ndim == 3:
+        # Exclude the ViT class token.
+        side = int((features.shape[1] - 1) ** 0.5)
+        features = features[:, -side*side:].reshape(1, side, side, -1)
+        gradient = gradient[:, -side*side:].reshape_as(features)
+    weights = gradient.mean((1, 2), keepdim=True)
+    heat = (features * weights).sum(-1).relu()[0].numpy()
+    heat = (heat - heat.min()) / (np.ptp(heat) + 1e-7)
+    heat = cv2.resize(heat, (rgb.shape[1], rgb.shape[0]))
+    colors = cv2.applyColorMap(np.uint8(255 * heat), cv2.COLORMAP_JET)
+    overlay = 0.55 * rgb + 0.45 * colors[:, :, ::-1].astype(np.float32) / 255
+    Image.fromarray(np.uint8(255 * overlay / max(float(overlay.max()), 1e-8))).resize(
+        (448, 448), Image.Resampling.BICUBIC).save(out_path)
 
-    Returns the top_k features sorted by |SHAP|; positive = pushes towards the predicted disease.
-    """
-    with torch.no_grad():
-        emb = model.encode_image(x)
 
-    def f(X):
-        t = torch.from_numpy(np.asarray(X, dtype=np.float32))
-        with torch.no_grad():
-            logits, _ = model.head_from_embeddings(emb.expand(len(t), -1), t)
-            return logits.softmax(-1)[:, class_idx].numpy()
+def kernel_shap(score, point, background, nsamples):
+    """Fit the Shapley kernel regression with exact empty/full constraints."""
+    n = len(point)
+    rng = np.random.default_rng(42)
+    # Enumerate singletons and complements. Sample intermediate sizes in
+    # proportion to their aggregate kernel mass, pairing complementary masks.
+    eye = np.eye(n, dtype=bool)
+    sizes = np.arange(2, n-1)
+    mass = 1.0 / (sizes * (n - sizes))
+    count = max(1, (nsamples - 2*n) // 2)
+    chosen = rng.choice(sizes, size=count, p=mass / mass.sum())
+    sampled = rng.random((count, n)).argsort(axis=1) < chosen[:, None]
+    masks = np.vstack([eye, ~eye, sampled, ~sampled])
+    weights = np.sqrt(np.r_[np.full(2*n, 1/(n*(n-1))),
+                             np.full(2*count, mass.sum()/(2*count))])
+    baseline = score(background).mean()
+    delta = score(point[None])[0] - baseline
+    values = []
+    for start in range(0, len(masks), 4):
+        batch = np.where(masks[start:start+4, None, :], point, background)
+        values.extend(score(batch.reshape(-1, n)).reshape(len(batch), -1).mean(axis=1))
+    # Eliminate the last coefficient using sum(phi) = f(x) - E[f].
+    design = masks.astype(float)
+    a = design[:, :-1] - design[:, -1:]
+    b = np.asarray(values) - baseline - design[:, -1] * delta
+    phi = np.linalg.lstsq(a * weights[:, None], b * weights, rcond=None)[0]
+    return np.r_[phi, delta - phi.sum()]
 
-    explainer = shap.KernelExplainer(f, background)
-    sv = explainer.shap_values(clin_vec[None, :], nsamples=nsamples, silent=True)
-    sv = np.asarray(sv[0] if isinstance(sv, list) else sv).reshape(-1)
-    rows = [
-        {"feature": n, "label": labels.get(n, n), "value": display_values.get(n), "shap": float(v)}
-        for n, v in zip(names, sv)
-    ]
-    rows.sort(key=lambda r: abs(r["shap"]), reverse=True)
-    return rows[:top_k]
+
+@torch.no_grad()
+def shap_clinical(model, emb, clin_vec, class_idx, background, names, labels,
+                  display_values, top_k=10, nsamples=150):
+    def score(batch):
+        t = torch.as_tensor(batch, dtype=torch.float32)
+        logits, _ = model.head_from_embeddings(emb.expand(len(t), -1), t)
+        return logits.softmax(-1)[:, class_idx].numpy()
+
+    sv = kernel_shap(score, clin_vec, background, nsamples)
+    rows = [{"feature": n, "label": labels.get(n, n), "value": display_values.get(n),
+             "shap": float(v)} for n, v in zip(names, sv)]
+    return sorted(rows, key=lambda r: abs(r["shap"]), reverse=True)[:top_k]

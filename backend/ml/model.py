@@ -1,5 +1,4 @@
 """Multimodal fusion network: ViT / Swin image backbone + clinical MLP -> dual heads."""
-import timm
 import torch
 import torch.nn as nn
 
@@ -23,13 +22,19 @@ class MultimodalViT(nn.Module):
         n_clinical: int = NUM_CLINICAL,
         n_diseases: int = len(DISEASES),
         n_severity: int = len(SEVERITIES),
+        inference_only: bool = False,
     ):
         super().__init__()
         self.backbone_name = backbone
         self.img_size = img_size
-        self.backbone = timm.create_model(
-            backbone, pretrained=pretrained, num_classes=0, img_size=img_size
-        )
+        if inference_only and backbone == "vit_tiny_patch16_224" and not pretrained:
+            from .tiny_inference import TinyViT
+            self.backbone = TinyViT(img_size)
+        else:
+            import timm
+            self.backbone = timm.create_model(
+                backbone, pretrained=pretrained, num_classes=0, img_size=img_size
+            )
         feat = self.backbone.num_features
         self.img_proj = nn.Sequential(nn.Linear(feat, 256), nn.GELU(), nn.Dropout(0.1))
         self.clin_mlp = nn.Sequential(

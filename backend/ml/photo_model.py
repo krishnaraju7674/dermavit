@@ -1,5 +1,5 @@
 """Research-only photo classifier with bounded legacy symptom adjustment."""
-import timm
+from .tiny_inference import TinyViT
 import torch
 from torch import nn
 from .clinical import encode
@@ -15,7 +15,7 @@ class PhotoFusion(nn.Module):
         ck = torch.load(path, map_location="cpu", weights_only=True)
         if ck["labels"] != DISEASES:
             raise ValueError("Photo classifier labels differ from the API")
-        self.backbone = timm.create_model("vit_tiny_patch16_224", num_classes=0)
+        self.backbone = TinyViT(self.img_size)
         self.backbone.load_state_dict(ck["backbone"])
         self.head = nn.Linear(self.backbone.num_features, len(DISEASES))
         self.head.load_state_dict(ck["head"])

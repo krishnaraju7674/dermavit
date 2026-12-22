@@ -1,5 +1,5 @@
 """Image preprocessing: resize, light noise reduction, normalisation (OpenCV / Albumentations)."""
-import albumentations as A
+from __future__ import annotations
 import cv2
 import numpy as np
 import torch
@@ -15,10 +15,12 @@ def denoise(rgb: np.ndarray) -> np.ndarray:
 
 
 def eval_transform(img_size: int) -> A.Compose:
+    import albumentations as A
     return A.Compose([A.Resize(img_size, img_size), A.Normalize(mean=MEAN, std=STD)])
 
 
 def train_transform(img_size: int) -> A.Compose:
+    import albumentations as A
     return A.Compose(
         [
             A.RandomResizedCrop(size=(img_size, img_size), scale=(0.7, 1.0)),
@@ -35,6 +37,6 @@ def preprocess_pil(img: Image.Image, img_size: int):
     rgb = np.array(img.convert("RGB"))
     rgb = denoise(cv2.resize(rgb, (img_size, img_size), interpolation=cv2.INTER_AREA))
     display = rgb.astype(np.float32) / 255.0
-    norm = A.Normalize(mean=MEAN, std=STD)(image=rgb)["image"]
+    norm = (rgb.astype(np.float32) - np.asarray(MEAN, np.float32)*255) * (1 / (np.asarray(STD, np.float32)*255))
     tensor = torch.from_numpy(norm).permute(2, 0, 1).unsqueeze(0).float()
     return tensor, display

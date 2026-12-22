@@ -10,13 +10,15 @@ from PIL import Image
 from . import cdss
 from .clinical import clean, encode, feature_labels, feature_names
 from .constants import DISEASES, SEVERITIES
-from .explain import grad_cam, shap_clinical
+from .explain import forward_with_activation, grad_cam, shap_clinical
 from .model import MultimodalViT
 from .preprocessing import preprocess_pil
 from .synthetic import sample_background
 
 log = logging.getLogger("predictor")
-torch.set_num_threads(2)
+torch.set_num_threads(1)
+import cv2
+cv2.setNumThreads(1)
 
 
 class Predictor:
@@ -27,7 +29,7 @@ class Predictor:
         if Path(checkpoint).exists():
             ck = torch.load(checkpoint, map_location="cpu", weights_only=True)
             cfg = ck["config"]
-            self.model = MultimodalViT(cfg["backbone"], cfg["img_size"], pretrained=False)
+            self.model = MultimodalViT(cfg["backbone"], cfg["img_size"], pretrained=False, inference_only=True)
             self.model.load_state_dict(ck["state_dict"])
             self.trained_on = ck.get("data_kind", "unknown")
             self.metrics = ck.get("metrics", {})
@@ -41,7 +43,7 @@ class Predictor:
             self.model = PhotoFusion(self.model, photos)
             self.trained_on = "real photos + synthetic clinical"
             log.info("Loaded photo classifier %s", photos)
-        self.model.eval()
+        self.model.eval().requires_grad_(False)
         self.img_size = self.model.img_size
         self.names, self.labels = feature_names(), feature_labels()
         self.background = sample_background(30)
@@ -61,21 +63,21 @@ class Predictor:
         clin_t = torch.from_numpy(vec).unsqueeze(0)
 
         with self.lock:
-            with torch.no_grad():
-                ld, ls = self.model(x, clin_t)
-            dprob = ld.softmax(-1)[0].numpy()
+            with torch.enable_grad():
+                ld, ls, emb, activation = forward_with_activation(self.model, x, clin_t)
+            dprob = ld.detach().softmax(-1)[0].numpy()
             sprob = ls.softmax(-1)[0].numpy()
             di, si = int(dprob.argmax()), int(sprob.argmax())
 
             try:
-                grad_cam(self.model, x, rgb, clin_t, di, heatmap_path)
+                grad_cam(ld, activation, rgb, di, heatmap_path)
                 heatmap = True
             except Exception:  # explanation must never break a prediction
                 log.exception("Grad-CAM failed")
                 heatmap = False
             try:
                 display = {**clinical, **{f"sex_{s}": int(clinical["sex"] == s) for s in ("male", "female", "other")}}
-                shap_rows = shap_clinical(self.model, x, vec, di, self.background, self.names, self.labels, display)
+                shap_rows = shap_clinical(self.model, emb, vec, di, self.background, self.names, self.labels, display)
             except Exception:
                 log.exception("SHAP failed")
                 shap_rows = []
