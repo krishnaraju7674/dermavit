@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: dermavit-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: >-
+      python -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.8.0+cpu torchvision==0.23.0+cpu &&
+      python -m pip install --no-cache-dir -r requirements.txt &&
+      python -m pip uninstall -y opencv-python &&
+      python -m pip install --no-cache-dir --force-reinstall --no-deps opencv-python-headless==4.12.0.88 &&
+      python -c "import cv2, torch; from pathlib import Path; assert all(Path('ml/checkpoints', p).stat().st_size > 1000000 for p in ('best_model.pt', 'photos.pt'))"
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DOCTOR_INVITE_CODE
+        generateValue: true
+      - key: SEED_DEMO_USERS
+        value: "0"
+      - key: NO_ALBUMENTATIONS_UPDATE
+        value: "1"
+      - key: HF_HUB_OFFLINE
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
