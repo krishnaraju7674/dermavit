@@ -1,4 +1,8 @@
-const origin = import.meta.env.VITE_API_ORIGIN?.replace(/\/$/, "") || "";
+const configuredOrigin = import.meta.env.VITE_API_ORIGIN?.replace(/\/$/, "") || "";
+// Use the same-origin gateway on Vercel, including preview domains.
+const gateway = configuredOrigin === "https://dermavit-api.onrender.com" &&
+  window.location.hostname.endsWith(".vercel.app");
+const origin = gateway ? "" : configuredOrigin;
 export const apiUrl = path => origin + path;
 
 // Tiny fetch wrapper. JWT is kept in localStorage.
@@ -17,7 +21,31 @@ async function request(path, { method = "GET", body, form } = {}) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const res = await fetch(apiUrl(path), { method, headers, body: payload });
+  const options = { method, headers, body: payload };
+  const login = path === "/api/auth/login";
+  const retryable = login || method === "GET";
+  const attempts = retryable ? (login ? 5 : 2) : 1;
+  let res;
+  for (let index = 0; index < attempts; index++) {
+    const url = gateway && (form || (retryable && index % 2)) ? configuredOrigin + path : apiUrl(path);
+    try {
+      res = await fetch(url, {
+        ...options,
+        cache: "no-store",
+        signal: AbortSignal.timeout?.(retryable ? 25000 : 180000),
+      });
+      if (res.status < 500 && res.headers.get("content-type")?.includes("application/json")) break;
+      if (res.status === 413) throw new RangeError("This file is too large. Choose a smaller image.");
+    } catch (err) {
+      if (err instanceof RangeError) throw err;
+    }
+    if (index + 1 === attempts || navigator.onLine === false) {
+      throw new Error(navigator.onLine === false
+        ? "You appear to be offline. Check your connection and try again."
+        : "The server is temporarily unavailable. Please try again in a minute.");
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000 * (index + 1)));
+  }
   if (!res.ok) {
     let msg = res.statusText;
     try {
@@ -56,3 +84,4 @@ export const api = {
   review: (id, data) => request(`/api/predictions/${id}/review`, { method: "POST", body: data }),
   analytics: () => request("/api/analytics"),
 };
+

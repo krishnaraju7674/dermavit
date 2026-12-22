@@ -10,12 +10,14 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const { signIn } = useAuth();
   const nav = useNavigate();
 
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
+    const timer = setTimeout(() => setWaiting(true), 4000);
     setError("");
     try {
       const result = await api.login(email.trim(), password);
@@ -24,6 +26,8 @@ export default function Login() {
     } catch (err) {
       setError(err.message);
     } finally {
+      clearTimeout(timer);
+      setWaiting(false);
       setBusy(false);
     }
   };
@@ -37,6 +41,7 @@ export default function Login() {
           ? <p role="status" className="account-success">Account created. Enter your password to sign in.</p>
           : <p className="text-sm text-slate-500">Sign in to access your dashboard.</p>}
       </div>
+      {waiting && <p role="status" className="text-sm text-slate-500">Waiting for the server to respond. This can take a minute. Please keep this page open.</p>}
       <ErrorMsg>{error}</ErrorMsg>
       <div>
         <label className="label" htmlFor="email">Email</label>
