@@ -1,0 +1,27 @@
+venv/
+__pycache__/
+*.pyc
+node_modules/
+frontend/dist/
+backend/data/*.db
+backend/data/uploads/*
+backend/data/heatmaps/*
+backend/train.log
+.pytest_cache/
+*.log
+
+# Local configuration, private health records, original research assets
+.env
+.env.*
+!.env.example
+.venv/
+.vercel/
+backend/data/
+frontend/public/examples/photo-*
+*.sqlite*
+*.db*
+*.zip
+*.pem
+*.key
+.vscode/
+backend/ml/checkpoints/training_log.txt

@@ -1,0 +1,63 @@
+{
+  "Monkeypox": {
+    "precision": 0.6818181818181818,
+    "recall": 0.5769230769230769,
+    "f1-score": 0.625,
+    "support": 52.0
+  },
+  "Chickenpox": {
+    "precision": 0.42105263157894735,
+    "recall": 0.5,
+    "f1-score": 0.45714285714285713,
+    "support": 16.0
+  },
+  "Measles": {
+    "precision": 0.42857142857142855,
+    "recall": 0.6666666666666666,
+    "f1-score": 0.5217391304347826,
+    "support": 9.0
+  },
+  "Cowpox": {
+    "precision": 0.6428571428571429,
+    "recall": 0.5625,
+    "f1-score": 0.6,
+    "support": 16.0
+  },
+  "Hand-Foot-Mouth Disease": {
+    "precision": 0.8709677419354839,
+    "recall": 0.8709677419354839,
+    "f1-score": 0.8709677419354839,
+    "support": 31.0
+  },
+  "Ringworm (Tinea)": {
+    "precision": 0.9,
+    "recall": 0.8181818181818182,
+    "f1-score": 0.8571428571428571,
+    "support": 22.0
+  },
+  "Impetigo": {
+    "precision": 0.782608695652174,
+    "recall": 0.9,
+    "f1-score": 0.8372093023255814,
+    "support": 20.0
+  },
+  "Scabies": {
+    "precision": 0.9285714285714286,
+    "recall": 1.0,
+    "f1-score": 0.9629629629629629,
+    "support": 13.0
+  },
+  "accuracy": 0.7206703910614525,
+  "macro avg": {
+    "precision": 0.7070559063730983,
+    "recall": 0.7369049129633807,
+    "f1-score": 0.7165206064930656,
+    "support": 179.0
+  },
+  "weighted avg": {
+    "precision": 0.7310494256264681,
+    "recall": 0.7206703910614525,
+    "f1-score": 0.7219541078791719,
+    "support": 179.0
+  }
+}

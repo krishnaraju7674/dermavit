@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
+  .btn { @apply inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-outline { @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100; }
+  .input { @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+  .label { @apply mb-1 block text-sm font-medium text-slate-700; }
+}
+
+.portal {
+  --mint: #55eac7;
+  --edge: #ffffff21;
+  min-height: 100vh;
+  font-family: "Segoe UI", sans-serif;
+  color: #edf8fb;
+  background: radial-gradient(ellipse at 57% 30%, #084442aa, transparent 60%),
+    linear-gradient(115deg,#080d15,#112030 48%,#070b11) fixed;
+}
+.portal-header {background:white;color:#182630}
+.portal-header>div {min-height:74px;gap:12px;flex-wrap:wrap}
+.portal-header nav {flex-wrap:wrap}
+.portal-header nav a {border-radius:10px}
+.portal-header .bg-brand-100 {color:#066a61;background:#d9faf3}
+.portal-header .btn-outline,.portal-header a[href="/register"] {background:#10887c;color:white;border:0;padding:9px 15px;border-radius:11px}
+.portal-header .btn-outline:hover,.portal-header a[href="/register"]:hover {background:#076f67}
+.portal main {color-scheme:dark;accent-color:var(--mint);padding-block:clamp(24px,4vw,54px)}
+.portal h1 {font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;font-weight:700;line-height:1.15}
+.portal h2,.portal h3 {color:#c0f9ec}
+.portal .card {
+  min-width:0;
+  border:1px solid var(--edge);
+  background:linear-gradient(125deg,#154447aa,#112330ee 80%);
+  border-radius:21px;
+  box-shadow:0 14px 38px #0002;
+}
+.portal form.card {padding:clamp(21px,4vw,34px);margin-top:0}
+.portal form.card h1 {margin-bottom:24px}
+.portal .portal-intro,.portal .card.bg-brand-50 {background:linear-gradient(110deg,#0b534f,#132c3c);border-color:#55eac74a}
+.portal-intro a {background:#164b4d}
+.portal main :is(.text-brand-600,.text-brand-700,.text-brand-100,.text-slate-800){color:var(--mint)}
+.portal :is(.text-slate-400,.text-slate-500){color:#abc2cf}
+.portal main :is(.text-slate-600,.label){color:#dbecef}
+.portal .label {margin-bottom:6px}
+.portal .input {background:#081c27;color:#f1ffff;border-color:#395763;border-radius:11px;padding:11px 13px}
+.portal .input::placeholder {color:#8da8b6}
+.portal .input:focus {border-color:var(--mint);box-shadow:0 0 0 3px #55eac720}
+.portal main :is(.btn,.btn-outline,.bg-brand-600) {border-radius:11px;font-weight:600;padding:11px 18px}
+.portal main :is(.btn,.bg-brand-600) {background:var(--mint);color:#07332e}
+.portal main .btn-outline {color:#c9fff1;background:#16b99f21;border-color:#37dbb777}
+.portal main :is(.btn,.btn-outline):hover {filter:brightness(1.12)}
+.portal main :is(.bg-slate-100,.bg-slate-50) {background-color:#ffffff10}
+.portal main .bg-brand-50,.portal main .border-dashed {background-color:#24e5bd12}
+.portal main :is(.border-slate-100,.border-slate-200,.border-slate-300) {border-color:#ffffff2b}
+.portal main .border-brand-500,.portal main .border-dashed:hover,.portal main button.border:hover {border-color:var(--mint)}
+.portal main .border-dashed {min-height:210px}
+.portal main :is(.bg-red-50,.bg-red-100) {background:#4c2432}
+.portal main :is(.text-red-600,.text-red-700,.text-red-800) {color:#ffacb7}
+.portal main :is(.bg-green-50,.bg-green-100) {background:#0c493d}
+.portal main .text-green-700 {color:#91f5c6}
+.portal main :is(.bg-amber-50,.bg-amber-100) {background:#49371f}
+.portal main :is(.text-amber-700,.text-amber-800) {color:#ffda90}
+.portal main .bg-blue-100 {background:#143c58}
+.portal main .text-blue-700 {color:#9adaff}
+.portal th {letter-spacing:.07em;color:#94e8d5}
+.portal tbody tr:hover {background:#ffffff08}
+.portal .recharts-cartesian-axis-tick text {fill:#c0d7df}
+.portal .recharts-cartesian-grid line,.portal .recharts-cartesian-axis line {stroke:#ffffff26}
+.portal .recharts-sector {stroke:#102531}
+@media(max-width:800px) {
+  .portal-header>div {justify-content:center}
+  .portal-header nav {justify-content:center;font-size:13px}
+  .portal-header nav a,.portal-header .btn-outline {padding:7px;margin:0;font-size:13px}
+  .portal .card {padding:16px}
+  .portal .recharts-responsive-container {overflow:hidden}
+  .portal .flex {flex-wrap:wrap}
+}
+
+
+.portal .eyebrow {
+  color:#73e6ce;
+  letter-spacing:.15em;
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.portal form.account-panel {
+  border-color:#7ff5dc36;
+  background:linear-gradient(135deg,#133e43,#102431 72%);
+  box-shadow:0 24px 64px #0003;
+}
+.portal form.account-panel h1 { margin-bottom:10px }
+.portal .account-success {
+  color:#bcffed;
+  background:#43e3ba12;
+  border:1px solid #55eac744;
+  border-radius:10px;
+  padding:10px 12px;
+  font-size:14px;
+}
+.portal .stat-card {border-top:2px solid #4ad6be80}
+.portal .stat-card p:first-child {color:#c2d6df;font-weight:500}
+.portal main .btn:hover {background:#7cf3d8;filter:none}
+.portal main :focus-visible {outline:2px solid #76f6d7;outline-offset:3px}
+.portal main h1 + p {margin-top:7px}
+@media(min-width:700px) {
+  .portal form.account-panel:has(input[autocomplete="current-password"]) {margin-top:5vh}
+}

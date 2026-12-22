@@ -1,0 +1,19 @@
+{
+  "folders": [
+    {
+      "name": "project",
+      "path": "."
+    },
+    {
+      "name": "documents",
+      "path": "../documents"
+    },
+    {
+      "name": "implementation",
+      "path": "../implementation"
+    }
+  ],
+  "settings": {
+    "terminal.integrated.defaultProfile.windows": "Command Prompt"
+  }
+}

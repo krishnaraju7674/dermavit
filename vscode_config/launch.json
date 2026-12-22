@@ -1,0 +1,52 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend: FastAPI (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5000"
+      ],
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/venv/Scripts/python.exe",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Frontend: production build",
+      "env": {
+        "NO_ALBUMENTATIONS_UPDATE": "1"
+      },
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Uvicorn running on (https?://\\S+)"
+      },
+      "redirectOutput": true
+    },
+    {
+      "name": "Train: synthetic demo (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "ml.train",
+      "args": [
+        "--synthetic",
+        "60",
+        "--epochs",
+        "3"
+      ],
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/venv/Scripts/python.exe",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Browser: open frontend",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:5000",
+      "webRoot": "${workspaceFolder}/frontend/src"
+    }
+  ]
+}

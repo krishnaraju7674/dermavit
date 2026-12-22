@@ -1,0 +1,12 @@
+Research examples. Converted to PNG and resized. Symptoms are illustrative.
+Viral: borhan2003, MCVSLD, CC BY-NC-SA 4.0 https://www.kaggle.com/datasets/borhan2003/multi-class-viral-skin-lesion-dataset-mcvsld https://creativecommons.org/licenses/by-nc-sa/4.0/
+Skin: subirbiswas19, listed as CC0 https://www.kaggle.com/datasets/subirbiswas19/skin-disease-dataset
+Scabies: jakariyanayeem, CC BY-NC-SA 3.0 https://www.kaggle.com/datasets/jakariyanayeem/scabies-and-healthy-image-dataset https://creativecommons.org/licenses/by-nc-sa/3.0/
+photo-monkeypox.png : viral / Multi-Class Viral Skin Lesion Dataset (MCVSLD)/Skin Lesion Dataset/Skin Lesion Dataset/test/Monkeypox/MKP_62_01.jpg
+photo-chickenpox.png : viral / Multi-Class Viral Skin Lesion Dataset (MCVSLD)/Skin Lesion Dataset/Skin Lesion Dataset/train/Chickenpox/CHP_03_01.jpg
+photo-measles.png : viral / Multi-Class Viral Skin Lesion Dataset (MCVSLD)/Skin Lesion Dataset/Skin Lesion Dataset/train/Measles/MSL_10_01.jpg
+photo-cowpox.png : viral / Multi-Class Viral Skin Lesion Dataset (MCVSLD)/Skin Lesion Dataset/Skin Lesion Dataset/test/Cowpox/CWP_33_01.jpg
+photo-hand_foot_mouth_disease.png : viral / Multi-Class Viral Skin Lesion Dataset (MCVSLD)/Skin Lesion Dataset/Skin Lesion Dataset/train/HFMD/HFMD_142_01.jpg
+photo-ringworm.png : skin / skin-disease-datasaet/train_set/FU-ringworm/1_FU-ringworm (72).jpg
+photo-impetigo.png : skin / skin-disease-datasaet/test_set/BA-impetigo/28_BA-impetigo (6).jpeg
+photo-scabies.png : scabies / Dataset of Scabies/train/scabies/scabies-173.jpg
